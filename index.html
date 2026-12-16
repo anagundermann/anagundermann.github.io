@@ -613,9 +613,6 @@
             color: var(--accent)
         }
 
-        .mapmobile {
-            display: none
-        }
 
         .atlas-map-column {
             min-width: 0;
@@ -683,8 +680,7 @@
             gap: 8px
         }
 
-        .lab select,
-        .mapmobile {
+        .lab select {
             background: var(--paper);
             border: 1px solid var(--line);
             padding: 5px;
@@ -826,11 +822,6 @@
                 font-size: 10px
             }
 
-            .mapmobile {
-                display: block;
-                width: 100%;
-                margin: 0 0 12px
-            }
 
             .map-node .node-label {
                 font-size: 15px
@@ -5162,6 +5153,52 @@
             #work .atlas-jump > span:last-child { flex: none; }
         }
     </style>
+     <style id="mobile-project-strip-refinement">
+        #work .mobile-project-strip, #work .mobile-project-nav { display: none; }
+        @media (max-width:760px) {
+            #work .index { padding: 8px 0 7px; min-width: 0; }
+            #work .mobile-project-strip {
+                display:flex; align-items:stretch; gap:7px; width:100%; min-width:0;
+                overflow-x:auto; overflow-y:hidden; scrollbar-width:none;
+                overscroll-behavior-x:contain; padding:4px 3px 6px;
+                box-sizing:border-box; -webkit-overflow-scrolling:touch;
+            }
+            #work .mobile-project-strip::-webkit-scrollbar { display:none; }
+            #work .mobile-project-strip button {
+                display:flex; align-items:center; justify-content:center; gap:8px;
+                flex:0 0 46px; min-width:0; min-height:44px; padding:7px 8px;
+                border:1px solid var(--surface-line); border-bottom:3px solid var(--cat-bright,var(--cat));
+                border-radius:5px; background:var(--card-surface); color:var(--cat);
+                font:600 13px/1.35 var(--bodyfont); cursor:pointer; box-shadow:none;
+                -webkit-tap-highlight-color:transparent;
+            }
+            #work .mobile-project-strip .strip-number { font-family:var(--monofont,monospace); font-variant-numeric:tabular-nums; flex:none; }
+            #work .mobile-project-strip .strip-title { display:none; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+            #work .mobile-project-strip button[aria-pressed="true"] {
+                flex-basis:clamp(132px,calc(100% - 106px),300px); justify-content:flex-start;
+                padding-inline:10px; border-color:var(--catline); border-bottom-color:var(--cat-bright,var(--cat));
+                background:var(--tint); color:var(--ink);
+            }
+            #work .mobile-project-strip button[aria-pressed="true"] .strip-number { color:var(--cat); }
+            #work .mobile-project-strip button[aria-pressed="true"] .strip-title { display:block; }
+            #work .mobile-project-strip button:focus-visible, #work .mobile-project-nav button:focus-visible {
+                outline:2px solid var(--cat,var(--accent)); outline-offset:1px;
+            }
+            #work .mobile-project-strip button:active { background:var(--tint); }
+            #work .sheet { scroll-margin-top:calc(var(--folder-height) + 105px); }
+            #work .mobile-project-nav {
+                display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center;
+                gap:12px; margin:6px 0 0; color:var(--muted); font:500 12px/1.3 var(--bodyfont);
+            }
+            #work .mobile-project-nav button {
+                min-height:44px; padding:8px 12px; border:1px solid var(--surface-line); border-radius:5px;
+                background:var(--card-surface); color:var(--cat,var(--ink)); cursor:pointer;
+                font:600 14px/1.3 var(--bodyfont);
+            }
+            #work .mobile-project-nav button:disabled { opacity:.45; cursor:default; }
+            #work #project-position { font-variant-numeric:tabular-nums; white-space:nowrap; }
+        }
+    </style>
 </head>
 
 <body data-view="home" data-type="sans" data-grid="discreta" data-folder="archivo" data-density="capas"
@@ -5424,13 +5461,17 @@
                 <aside class="index">
                     <div class="index-label"><span class="micro">Índice de expedientes</span><span class="count">7
                             proyectos</span></div>
-                    <div class="project-list" id="index"></div><select class="project-picker" id="project-picker"
-                        aria-label="Seleccionar expediente"></select>
+                    <div class="project-list" id="index"></div>
+                    <div class="mobile-project-strip" id="mobile-project-strip" role="group" aria-label="Índice de expedientes: desliza horizontalmente para explorar"></div>
                 </aside>
                 <article class="sheet" id="sheet"></article>
+                <nav class="mobile-project-nav" id="mobile-project-nav" aria-label="Navegación entre expedientes">
+                    <button type="button" id="project-prev">← <span></span></button>
+                    <span id="project-position" aria-live="polite"></span>
+                    <button type="button" id="project-next"><span></span> →</button>
+                </nav>
             </div>
-            <div hidden="" id="atlas"><select aria-label="Seleccionar proyecto en Atlas" class="mapmobile"
-                    id="mapmobile"></select>
+            <div hidden="" id="atlas">
                 <div class="atlaswrap">
                     <div class="atlas-map-column">
                         <div class="maparea" id="maparea"></div>
@@ -5716,8 +5757,43 @@
         function stepGallery(el, step) { const id = el.dataset.galleryId; setGallery(id, (galleryPositions[id] || 0) + step, step); }
         document.addEventListener('click', e => { const btn = e.target.closest('[data-gallery-step]'); if (btn && !btn.disabled) stepGallery(btn.closest('.evidence-gallery'), Number(btn.dataset.galleryStep)); });
         document.addEventListener('keydown', e => { const el = e.target.closest('.evidence-gallery'); if (el && !e.target.closest('video') && ['ArrowLeft', 'ArrowRight'].includes(e.key)) { e.preventDefault(); stepGallery(el, e.key === 'ArrowLeft' ? -1 : 1); } });
-        const index = document.querySelector('#index'); index.innerHTML = P.map(p => `<button data-project="${p.id}" data-cat="${categoryOf(p)}" aria-pressed="false"><span class="num">${number(p)}</span><span>${p.name}<small>${p.domain}</small></span><span aria-hidden="true">${'›'}</span></button>`).join(''); document.querySelector('#mapmobile').innerHTML = P.map(p => `<option value="${p.id}">${p.name}</option>`).join(''); document.querySelector('#mapmobile').onchange = e => select(e.target.value);
-        const projectPicker = document.querySelector('#project-picker'); projectPicker.innerHTML = P.map(p => `<option value="${p.id}">${number(p)} · ${escapeHtml(p.name)}</option>`).join('');
+        const index = document.querySelector('#index'); index.innerHTML = P.map(p => `<button data-project="${p.id}" data-cat="${categoryOf(p)}" aria-pressed="false"><span class="num">${number(p)}</span><span>${p.name}<small>${p.domain}</small></span><span aria-hidden="true">${'›'}</span></button>`).join('');
+        // Índice móvil: fichas horizontales; el mismo estado gobierna escritorio, móvil y Atlas.
+        const mobileStrip = document.querySelector('#mobile-project-strip');
+        const mobileNav = document.querySelector('#mobile-project-nav');
+        const mobilePrev = document.querySelector('#project-prev');
+        const mobileNext = document.querySelector('#project-next');
+        const mobilePosition = document.querySelector('#project-position');
+        const compactProjects = matchMedia('(max-width:760px)');
+        const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+        mobileStrip.innerHTML = P.map(p => `<button type="button" data-project="${p.id}" data-cat="${categoryOf(p)}" aria-pressed="false" aria-label="Expediente ${number(p)}: ${escapeHtml(p.name)}" title="${escapeHtml(p.name)}"><span class="strip-number">${number(p)}</span><span class="strip-title" aria-hidden="true">${escapeHtml(p.name)}</span></button>`).join('');
+        let stripFrame = 0;
+        function centerMobileProject(animate = false) {
+            cancelAnimationFrame(stripFrame);
+            stripFrame = requestAnimationFrame(() => {
+                if (!compactProjects.matches || !mobileStrip.clientWidth || mode !== 'evidence') return;
+                const active = mobileStrip.querySelector('[aria-pressed="true"]');
+                if (!active) return;
+                const stripRect = mobileStrip.getBoundingClientRect(), activeRect = active.getBoundingClientRect();
+                const left = mobileStrip.scrollLeft + activeRect.left - stripRect.left - (stripRect.width - activeRect.width) / 2;
+                mobileStrip.scrollTo({left, behavior: animate && !reducedMotion.matches ? 'smooth' : 'instant'});
+            });
+        }
+        function updateMobileProjects(id) {
+            mobileStrip.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.project === id)));
+            const i = idx(id);
+            [[mobilePrev, P[i - 1], 'Expediente anterior'], [mobileNext, P[i + 1], 'Expediente siguiente']].forEach(([button,p,label]) => {
+                button.disabled = !p;
+                button.querySelector('span').textContent = p ? number(p) : '—';
+                if (p) { button.dataset.project = p.id; button.dataset.cat = categoryOf(p); }
+                else { delete button.dataset.project; delete button.dataset.cat; }
+                button.setAttribute('aria-label', p ? `${label}: ${p.name}` : label);
+            });
+            mobilePosition.textContent = `${number(P[i])} / ${String(P.length).padStart(2,'0')}`;
+            centerMobileProject(true);
+        }
+        compactProjects.addEventListener('change', () => centerMobileProject());
+        window.addEventListener('resize', () => centerMobileProject(), {passive:true});
         const positions = { solar: [330, 213], graph: [330, 66], dynamic: [528, 155], thermal: [510, 343], duck: [150, 343], numeric: [132, 155], plot: [330, 412] };
         const edges = [['solar', 'graph', 'Planificación y restricciones'], ['solar', 'dynamic', 'Modelamiento y simulación'], ['solar', 'duck', 'Procesamiento de datos'], ['solar', 'plot', 'Visualización de información'], ['solar', 'thermal', 'Análisis de señales temporales'], ['numeric', 'dynamic', 'Aproximación de ecuaciones diferenciales'], ['numeric', 'graph', 'Métodos algorítmicos'], ['numeric', 'thermal', 'Cálculo computacional'], ['duck', 'plot', 'Exploración de datos'], ['thermal', 'dynamic', 'Evolución temporal'], ['thermal', 'plot', 'Representación de series temporales']];
         const labels = { solar: ['Solar Manager', 'Sistemas'], graph: ['GraphLab UV', 'Grafos'], dynamic: ['Sistemas dinámicos', 'Simulación'], thermal: ['Meseta térmica', 'Series de tiempo'], duck: ['DuckDB', 'Datos'], numeric: ['Métodos numéricos', 'Aproximación'], plot: ['Primeros pasos con Plotly', 'Visualización'] };
@@ -5763,12 +5839,12 @@
     }
 };
         function select(id) {
-            selected = id; let p = by(id), cat = categoryOf(p); document.querySelectorAll('#index button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.project === id))); document.querySelector('#mapmobile').value = id; projectPicker.value = id; projectPicker.dataset.cat = cat; const sheet = document.querySelector('#sheet'), aside = document.querySelector('#mapaside'); sheet.dataset.projectId = id; aside.dataset.projectId = id; sheet.dataset.cat = cat; aside.dataset.cat = cat;
+            selected = id; let p = by(id), cat = categoryOf(p); document.querySelectorAll('#index button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.project === id))); updateMobileProjects(id); const sheet = document.querySelector('#sheet'), aside = document.querySelector('#mapaside'); sheet.dataset.projectId = id; aside.dataset.projectId = id; sheet.dataset.cat = cat; aside.dataset.cat = cat;
             pauseEvidenceVideos(sheet); sheet.innerHTML = `<div class="folder-tab"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h6l2 2h8v10H2z" stroke-linejoin="round"/></svg>Expediente ${number(p)}</div><div class="file-strip"><span class="file-number">${number(p)}</span><span class="file-details">${categoryNames[cat]}${years[id] ? ' · ' + years[id] : ''}</span><span class="stamp ${p.url || p.repo ? 'published' : ''}">${p.url ? 'Publicado' : p.repo ? 'Código disponible' : 'Por documentar'}</span></div><div class="sheethead"><div><div class="micro">${p.domain}</div><h3>${p.name}</h3></div></div><div class="project-actions">${link(p)}</div><div class="sheetbody"><div class="notes"><div class="entry entry-question"><h4>Problema formulado</h4><p>${p.question}</p></div><div class="entry"><h4>Herramienta y método</h4><p>${p.method}. ${p.desc}</p></div><div class="entry"><h4>Resultado obtenido</h4><p>${p.result}</p></div>${p.contribution ? `<div class="entry"><h4>Contribución individual</h4><p>${p.contribution}</p></div>` : ''}${p.credits ? `<div class="entry project-credits"><h4>Proyecto colaborativo</h4><p>${p.credits}</p><p class="credit-context">${p.creditContext}</p></div>` : ''}<div class="tech-block"><h4>Herramientas</h4><div class="tools-inline">${toolsText(p)}</div></div></div><div class="visual-column">${attachments(p)}</div></div>`;
             const jump = document.querySelector('#atlas-jump'); jump.dataset.cat = cat; document.querySelector('#atlas-jump-label').textContent = `Ver ficha de ${p.short}`;
             document.querySelector('#maparea').innerHTML = map(); aside.innerHTML = `<div class="atlas-detail-head"><span class="file-number">${number(p)}</span><span class="micro">${categoryNames[cat]}${years[id] ? ' · ' + years[id] : ''}</span></div><h3>${p.name}</h3>${p.format ? `<p class="micro">${escapeHtml(p.format)}</p>` : ''}<p>${p.question}</p><figure class="atlas-cover"><img src="${escapeHtml(atlasCovers[id].src)}" alt="${escapeHtml(atlasCovers[id].alt)}" decoding="async"><figcaption>Vista del proyecto</figcaption></figure><div class="tools-inline">${toolsText(p)}</div><div class="atlas-method"><div class="micro">Método</div><p>${p.method}</p></div><div class="relations"><div class="micro">Conexiones · ${connections(id).length}</div>${connections(id).map(c => `<button data-project="${c.id}" data-cat="${category[c.id]}"><span class="num">${number(by(c.id))}</span><span><b>${by(c.id).name}</b><small>${c.why}</small></span><span class="rel-arrow">↗</span></button>`).join('')}</div><button class="atlas-open" data-mode="evidence">Abrir expediente completo →</button>`;
         }
-        function setMode(m) { if (m !== 'evidence') pauseEvidenceVideos(document.querySelector('#evidence')); mode = m; document.querySelector('#evidence').hidden = m !== 'evidence'; document.querySelector('#atlas').hidden = m !== 'atlas'; document.querySelector('#worktitle').textContent = m === 'atlas' ? 'Atlas de conexiones' : 'Archivo de trabajo'; document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m))); } document.addEventListener('click', e => { const p = e.target.closest('[data-project]'); if (p) select(p.dataset.project); const b = e.target.closest('[data-mode]'); if (b) { setMode(b.dataset.mode); if (b.closest('.mast')) document.querySelector('#work').scrollIntoView(); } }); document.addEventListener('keydown', e => { if (e.target.matches('.map-node') && ['Enter', ' '].includes(e.key)) { e.preventDefault(); let id = e.target.dataset.project; select(id); document.querySelector('.map-node[data-project="' + id + '"]').focus(); } });
+        function setMode(m) { if (m !== 'evidence') pauseEvidenceVideos(document.querySelector('#evidence')); mode = m; document.querySelector('#evidence').hidden = m !== 'evidence'; document.querySelector('#atlas').hidden = m !== 'atlas'; document.querySelector('#worktitle').textContent = m === 'atlas' ? 'Atlas de conexiones' : 'Archivo de trabajo'; document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m))); if (m === 'evidence') centerMobileProject(); } document.addEventListener('click', e => { const p = e.target.closest('[data-project]'); if (p) select(p.dataset.project); const b = e.target.closest('[data-mode]'); if (b) { setMode(b.dataset.mode); if (b.closest('.mast')) document.querySelector('#work').scrollIntoView(); } }); document.addEventListener('keydown', e => { if (e.target.matches('.map-node') && ['Enter', ' '].includes(e.key)) { e.preventDefault(); let id = e.target.dataset.project; select(id); document.querySelector('.map-node[data-project="' + id + '"]').focus(); } });
 
         const evidenceDialog = document.createElement('dialog'); evidenceDialog.className = 'evidence-dialog'; evidenceDialog.setAttribute('aria-labelledby', 'evidence-title'); document.body.append(evidenceDialog);
         let activeEvidence = null, evidenceTrigger = null;
@@ -5809,9 +5885,8 @@
             let routedBefore = false;
             function syncProject() { if (routing || root.dataset.view !== 'projects') return; const h = '#proyectos/' + selected + (mode === 'atlas' ? '/atlas' : ''); if (location.hash !== h) history.replaceState(null, '', h); }
             window.addEventListener('hashchange', () => route(true));
-            document.addEventListener('click', e => { if (root.dataset.view === 'projects' && e.target.closest('[data-project],[data-mode]')) syncProject(); });
+            document.addEventListener('click', e => { if (root.dataset.view === 'projects' && e.target.closest('[data-project],[data-mode],#mobile-project-nav button')) syncProject(); });
             document.addEventListener('keydown', e => { if (e.target.matches('.map-node') && ['Enter', ' '].includes(e.key)) syncProject(); });
-            document.querySelector('#mapmobile').addEventListener('change', syncProject);
             // El índice es el único control que desplaza la ficha: las galerías y el Atlas conservan su posición.
             function scrollToSheet() {
                 requestAnimationFrame(() => {
@@ -5821,7 +5896,8 @@
                 });
             }
             index.addEventListener('click', e => { if (e.target.closest('button[data-project]')) scrollToSheet(); });
-            projectPicker.addEventListener('change', e => { select(e.target.value); syncProject(); scrollToSheet(); });
+            mobileStrip.addEventListener('click', e => { if (e.target.closest('button[data-project]')) scrollToSheet(); });
+            mobileNav.addEventListener('click', e => { if (e.target.closest('button[data-project]:not(:disabled)')) scrollToSheet(); });
 
             route();
         })();
