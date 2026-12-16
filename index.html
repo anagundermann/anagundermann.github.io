@@ -5199,6 +5199,30 @@
             #work #project-position { font-variant-numeric:tabular-nums; white-space:nowrap; }
         }
     </style>
+    <style id="mobile-contextual-navigation">
+        #work .mobile-view-action { display:none; }
+        @media (max-width:760px) {
+            #work .mode-switch { display:none; }
+            #work .index-label .count { display:none; }
+            #work .index-label { display:flex; align-items:center; justify-content:space-between; gap:6px; min-height:36px; margin-bottom:2px; }
+            #work .mobile-view-action {
+                display:inline-flex; align-items:center; justify-content:center; gap:6px;
+                flex:none; min-height:40px; padding:5px 3px 5px 8px; border:0;
+                border-radius:4px; background:transparent; color:var(--accent);
+                font:600 13px/1.3 var(--bodyfont); cursor:pointer; white-space:nowrap;
+            }
+            #work .mobile-view-action svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+            #work .mobile-view-action:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+            #work .mobile-view-action:active { background:var(--neutral-panel); }
+            #work #mobile-return-evidence { display:none; }
+            #work[data-explore-mode="atlas"] .section-head { position:sticky; top:0; z-index:11; background:var(--page-surface); padding:6px 0; gap:5px 8px; flex-wrap:nowrap; }
+            #work[data-explore-mode="atlas"] .section-head > div:first-child { min-width:0; }
+            #work[data-explore-mode="atlas"] .section-head h2 { font-size:clamp(17px,5.15vw,25px); line-height:1.16; }
+            #work[data-explore-mode="atlas"] #mobile-return-evidence { display:inline-flex; margin-left:auto; }
+            #work #mapaside { scroll-margin-top:75px; }
+            #work .sheet { scroll-margin-top:calc(var(--folder-height) + 118px); }
+        }
+    </style>
 </head>
 
 <body data-view="home" data-type="sans" data-grid="discreta" data-folder="archivo" data-density="capas"
@@ -5456,11 +5480,12 @@
                 <div aria-label="Forma de explorar" class="mode-switch" role="group"><button aria-pressed="true"
                         data-mode="evidence">Evidencias</button><button aria-pressed="false"
                         data-mode="atlas">Atlas</button></div>
+                <button type="button" class="mobile-view-action" id="mobile-return-evidence" data-mode="evidence" aria-controls="evidence"><span aria-hidden="true">←</span> Evidencias</button>
             </div>
             <div class="workspace" id="evidence">
                 <aside class="index">
                     <div class="index-label"><span class="micro">Índice de expedientes</span><span class="count">7
-                            proyectos</span></div>
+                            proyectos</span><button type="button" class="mobile-view-action" id="mobile-open-atlas" data-mode="atlas" aria-controls="atlas"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4 4 15h12L10 4"/><circle cx="10" cy="4" r="2.3" fill="var(--page-surface)"/><circle cx="4" cy="15" r="2.3" fill="var(--page-surface)"/><circle cx="16" cy="15" r="2.3" fill="var(--page-surface)"/></svg> Atlas <span aria-hidden="true">↗</span></button></div>
                     <div class="project-list" id="index"></div>
                     <div class="mobile-project-strip" id="mobile-project-strip" role="group" aria-label="Índice de expedientes: desliza horizontalmente para explorar"></div>
                 </aside>
@@ -5844,7 +5869,30 @@
             const jump = document.querySelector('#atlas-jump'); jump.dataset.cat = cat; document.querySelector('#atlas-jump-label').textContent = `Ver ficha de ${p.short}`;
             document.querySelector('#maparea').innerHTML = map(); aside.innerHTML = `<div class="atlas-detail-head"><span class="file-number">${number(p)}</span><span class="micro">${categoryNames[cat]}${years[id] ? ' · ' + years[id] : ''}</span></div><h3>${p.name}</h3>${p.format ? `<p class="micro">${escapeHtml(p.format)}</p>` : ''}<p>${p.question}</p><figure class="atlas-cover"><img src="${escapeHtml(atlasCovers[id].src)}" alt="${escapeHtml(atlasCovers[id].alt)}" decoding="async"><figcaption>Vista del proyecto</figcaption></figure><div class="tools-inline">${toolsText(p)}</div><div class="atlas-method"><div class="micro">Método</div><p>${p.method}</p></div><div class="relations"><div class="micro">Conexiones · ${connections(id).length}</div>${connections(id).map(c => `<button data-project="${c.id}" data-cat="${category[c.id]}"><span class="num">${number(by(c.id))}</span><span><b>${by(c.id).name}</b><small>${c.why}</small></span><span class="rel-arrow">↗</span></button>`).join('')}</div><button class="atlas-open" data-mode="evidence">Abrir expediente completo →</button>`;
         }
-        function setMode(m) { if (m !== 'evidence') pauseEvidenceVideos(document.querySelector('#evidence')); mode = m; document.querySelector('#evidence').hidden = m !== 'evidence'; document.querySelector('#atlas').hidden = m !== 'atlas'; document.querySelector('#worktitle').textContent = m === 'atlas' ? 'Atlas de conexiones' : 'Archivo de trabajo'; document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m))); if (m === 'evidence') centerMobileProject(); } document.addEventListener('click', e => { const p = e.target.closest('[data-project]'); if (p) select(p.dataset.project); const b = e.target.closest('[data-mode]'); if (b) { setMode(b.dataset.mode); if (b.closest('.mast')) document.querySelector('#work').scrollIntoView(); } }); document.addEventListener('keydown', e => { if (e.target.matches('.map-node') && ['Enter', ' '].includes(e.key)) { e.preventDefault(); let id = e.target.dataset.project; select(id); document.querySelector('.map-node[data-project="' + id + '"]').focus(); } });
+        function setMode(m) { if (m !== 'evidence') pauseEvidenceVideos(document.querySelector('#evidence')); mode = m; document.querySelector('#work').dataset.exploreMode = m; document.querySelector('#evidence').hidden = m !== 'evidence'; document.querySelector('#atlas').hidden = m !== 'atlas'; document.querySelector('#worktitle').textContent = m === 'atlas' ? 'Atlas de conexiones' : 'Archivo de trabajo'; document.querySelectorAll('[data-mode]:not(.mobile-view-action)').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m))); if (m === 'evidence') centerMobileProject(); } // En móvil, conservar la posición de lectura de cada expediente al explorar el Atlas.
+        const mobileReadingPositions = new Map();
+        function switchMobileView(button) {
+            const destination = button.dataset.mode;
+            const sheet = document.querySelector('#sheet');
+            const work = document.querySelector('#work');
+            if (mode === 'evidence' && destination === 'atlas') {
+                mobileReadingPositions.set(selected, -sheet.getBoundingClientRect().top);
+            }
+            setMode(destination);
+            if (destination === 'atlas') {
+                work.scrollIntoView({block:'start', behavior:'instant'});
+                document.querySelector('#mobile-return-evidence').focus({preventScroll:true});
+            } else {
+                if (button.id === 'mobile-return-evidence' && mobileReadingPositions.has(selected)) {
+                    const top = window.scrollY + sheet.getBoundingClientRect().top + mobileReadingPositions.get(selected);
+                    window.scrollTo({top:Math.max(0,top),behavior:'instant'});
+                } else {
+                    work.scrollIntoView({block:'start',behavior:'instant'});
+                }
+                document.querySelector('#mobile-open-atlas').focus({preventScroll:true});
+            }
+        }
+        document.addEventListener('click', e => { const p = e.target.closest('[data-project]'); if (p) select(p.dataset.project); const b = e.target.closest('[data-mode]'); if (b) { if (compactProjects.matches && (b.classList.contains('mobile-view-action') || b.classList.contains('atlas-open'))) { switchMobileView(b); } else { setMode(b.dataset.mode); if (b.closest('.mast')) document.querySelector('#work').scrollIntoView(); } } }); document.addEventListener('keydown', e => { if (e.target.matches('.map-node') && ['Enter', ' '].includes(e.key)) { e.preventDefault(); let id = e.target.dataset.project; select(id); document.querySelector('.map-node[data-project="' + id + '"]').focus(); } });
 
         const evidenceDialog = document.createElement('dialog'); evidenceDialog.className = 'evidence-dialog'; evidenceDialog.setAttribute('aria-labelledby', 'evidence-title'); document.body.append(evidenceDialog);
         let activeEvidence = null, evidenceTrigger = null;
